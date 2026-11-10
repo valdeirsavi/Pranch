@@ -56,16 +56,13 @@ Veja [ARQUITETURA.md](ARQUITETURA.md) para como as peças se encaixam.
 
 ## Lançar uma versão
 
-1. Atualize `version` no `package.json` e registre as mudanças no `CHANGELOG.md`.
-2. Faça o commit e crie a tag com o mesmo número:
+1. Atualize `version` no `package.json` e registre as mudanças no `CHANGELOG.md`. Faça o commit e envie para a `main`.
+2. Dispare a geração dos instaladores, de um destes jeitos:
+   - **Pelo site:** no GitHub, abra **Actions → Release → Run workflow → Run workflow**. A versão é lida do `package.json`.
+   - **Por tag:** `git tag v0.2.0 && git push origin v0.2.0`
+3. O workflow **Release** gera os instaladores para Windows, macOS e Linux e publica tudo numa Release do GitHub, com as somas SHA-256. Leva cerca de 10 minutos.
 
-   ```bash
-   git commit -am "Versão 0.2.0"
-   git tag v0.2.0
-   git push origin main v0.2.0
-   ```
-
-3. O workflow **Release** gera os instaladores para Windows, macOS e Linux e publica tudo numa Release do GitHub, com as somas SHA-256. Acompanhe em **Actions**.
+Cada versão só pode ser publicada uma vez: para lançar de novo, aumente o número no `package.json`.
 
 ## Integração contínua
 
