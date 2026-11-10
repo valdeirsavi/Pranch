@@ -19,17 +19,21 @@
     "dist": "npm run build && electron-builder --publish never",
     "test": "playwright test",
     "test:install": "playwright install chromium",
-    "check": "npm run build && npm test && npm audit --audit-level=high",
-    "test:desktop": "playwright test --config playwright.desktop.config.js"
+    "check": "npm run lint && npm run build && npm test && npm audit --audit-level=high",
+    "test:desktop": "playwright test --config playwright.desktop.config.js",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@fontsource/archivo": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
-    "@playwright/test": "1.64.1",
-    "electron": "44.9.3",
-    "electron-builder": "26.17.0",
-    "vite": "8.3.5",
-    "vite-plugin-singlefile": "2.3.4"
+    "@playwright/test": "1.65.0",
+    "electron": "44.10.2",
+    "electron-builder": "26.18.0",
+    "vite": "8.3.6",
+    "vite-plugin-singlefile": "2.3.4",
+    "eslint": "9.39.5",
+    "@eslint/js": "9.39.5",
+    "globals": "17.14.0"
   },
   "build": {
     "appId": "com.savi.pranch",
@@ -97,5 +101,8 @@
       "syncDesktopName": true
     }
   },
-  "desktopName": "pranch.desktop"
+  "desktopName": "pranch.desktop",
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.1": "11.0.5"
+  }
 }

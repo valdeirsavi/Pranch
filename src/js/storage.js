@@ -32,7 +32,7 @@ export const store = {
         r.onsuccess = () => { this.db = r.result; res(true); };
         r.onerror = () => res(false);
         r.onblocked = () => res(false);
-      } catch (e) { res(false); }
+      } catch { res(false); }
     });
   },
 
@@ -46,7 +46,7 @@ export const store = {
         rq.onsuccess = () => { out = rq.result === undefined ? null : rq.result; };
         tx.oncomplete = () => res(out);
         tx.onerror = tx.onabort = () => res(undefined);
-      } catch (e) { res(undefined); }
+      } catch { res(undefined); }
     });
   },
 

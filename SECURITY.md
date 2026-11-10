@@ -16,6 +16,7 @@ A Pranch é um app de uso pessoal que roda inteiramente no seu computador. Não 
 - Todo arquivo `.json` passa por `src/js/sanitize.js`. Cada campo é reconstruído a partir de uma lista fechada de tipos, valores e limites; campos desconhecidos são descartados.
 - Valores usados em classes CSS (alinhamento, cor, tamanho) só podem ser um dos valores conhecidos.
 - Imagens embutidas só são aceitas como `data:` de tipos de imagem conhecidos, em base64, até 64 MB cada. Qualquer outra coisa é ignorada e o usuário é avisado.
+- Imagens com mais de 100 megapixels ou 30.000 px de lado são recusadas (evita imagens-bomba).
 - Limites: arquivo até 512 MB, 5.000 itens, 10.000 ligações, 200 pontos por seta, 100.000 caracteres por texto.
 - Textos, nomes e rótulos são sempre inseridos com `textContent`, nunca como HTML.
 - As pranchas do armazenamento local passam pela mesma validação ao abrir o app.
@@ -35,7 +36,7 @@ Segue o [checklist de segurança do Electron](https://www.electronjs.org/docs/la
 - Arquivos servidos pelo protocolo próprio `app://pranch`, com bloqueio de caminhos fora da pasta do app
 - Todas as requisições `http`, `https`, `ws` e `wss` são canceladas
 - Todas as permissões (câmera, microfone, localização, notificações…) são negadas
-- Navegação para fora do app e novas janelas são bloqueadas; links `https` abrem no navegador do sistema
+- Navegação para fora do app e novas janelas são bloqueadas; o app nunca abre links externos
 - `<webview>` proibido
 - [Fuses](https://www.electronjs.org/docs/latest/tutorial/fuses) no pacote: sem modo Node (`ELECTRON_RUN_AS_NODE`), sem `NODE_OPTIONS`, sem depurador por linha de comando, validação de integridade do `app.asar` e carregamento só a partir dele
 

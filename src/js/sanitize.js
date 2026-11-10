@@ -12,6 +12,8 @@
 export const LIMITS = {
   fileBytes: 512 * 1024 * 1024,   // tamanho máximo de um .json aberto
   imageBytes: 64 * 1024 * 1024,   // tamanho máximo de cada imagem
+  imageSide: 30000,               // lado máximo em pixels
+  imagePixels: 100e6,             // área máxima (evita imagens-bomba que estouram a memória)
   items: 5000,
   links: 10000,
   pointsPerLink: 200,
@@ -31,7 +33,8 @@ const num = (v, d, min = -LIMITS.coord, max = LIMITS.coord) => {
 };
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-const id = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
+const RESERVED = new Set(['__proto__', 'constructor', 'prototype']);
+const id = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) && !RESERVED.has(v) ? v : null);
 const point = p => (isObj(p) && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: num(p.x, 0), y: num(p.y, 0) } : null);
 
 export function cleanItem(i) {
@@ -108,7 +111,7 @@ export function imageFromDataURL(u) {
   const b64 = m[2].replace(/\s+/g, '');
   if (b64.length * 0.75 > LIMITS.imageBytes) return null;
   let bin;
-  try { bin = atob(b64); } catch (e) { return null; }
+  try { bin = atob(b64); } catch { return null; }
   const a = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
   return new Blob([a], { type });

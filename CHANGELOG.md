@@ -24,5 +24,16 @@ Primeira versão.
 - Content Security Policy sem acesso à rede; fontes embutidas
 - App de desktop isolado do sistema e sem acesso à rede
 - CI com testes e auditoria de dependências; Dependabot
+- Auditoria: marcação HTML colada durante a edição de texto é descartada ao terminar
+- Auditoria: soltar um arquivo fora do quadro não substitui mais o app pelo arquivo
+- Auditoria: imagens acima de 100 megapixels são recusadas (proteção contra imagens-bomba)
+- Auditoria: identificadores reservados (`__proto__` e similares) são rejeitados em arquivos abertos
+- Auditoria: app de desktop sem abertura de links externos; caminhos malformados no protocolo interno são recusados
+- Auditoria: dependência vulnerável (minimatch, GHSA-g3hv-75wg-m249) substituída pela versão corrigida
+- ESLint na CI
+
+### Corrigido
+
+- Duplo clique no rótulo de uma seta selecionada não abria a edição
 
 [0.1.0]: https://github.com/valdeirsavi/pranch/releases/tag/v0.1.0

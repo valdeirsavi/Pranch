@@ -7,10 +7,10 @@
  *    com bloqueio de caminhos fora da pasta do app;
  *  - nenhuma requisição de rede sai do app (http, https e websockets são cancelados);
  *  - câmera, microfone, localização, notificações etc. são sempre negados;
- *  - navegação e novas janelas são bloqueadas; links https abrem no navegador do sistema;
+ *  - navegação e novas janelas são bloqueadas (o app não tem links externos);
  *  - <webview> é proibido.
  */
-const { app, BrowserWindow, protocol, net, session, shell } = require('electron');
+const { app, BrowserWindow, protocol, net, session } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -25,7 +25,8 @@ protocol.registerSchemesAsPrivileged([
 if (!app.commandLine.hasSwitch('no-sandbox')) app.enableSandbox();
 
 // Uma janela só: duas instâncias escrevendo no mesmo armazenamento poderiam se atrapalhar.
-if (!app.requestSingleInstanceLock()) app.quit();
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 
 // Testes automatizados usam uma pasta de dados própria, para nunca tocar nas suas pranchas.
 if (!app.isPackaged && process.env.PRANCH_USER_DATA) app.setPath('userData', process.env.PRANCH_USER_DATA);
@@ -35,7 +36,9 @@ let win = null;
 function serveApp(request) {
   const url = new URL(request.url);
   if (url.host !== 'pranch') return new Response('Not found', { status: 404 });
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { return new Response('Bad request', { status: 400 }); }
+  if (rel.includes('\0')) return new Response('Bad request', { status: 400 });
   if (rel === '/' || rel === '') rel = '/index.html';
   const full = path.normalize(path.join(DIST, rel));
   if (full !== DIST && !full.startsWith(DIST + path.sep)) return new Response('Forbidden', { status: 403 });
@@ -64,10 +67,7 @@ function createWindow() {
   });
   win.once('ready-to-show', () => win.show());
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//i.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith(ORIGIN + '/')) event.preventDefault();
   });
@@ -84,6 +84,7 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 app.whenReady().then(() => {
+  if (!primary) return; // segunda instância: já está encerrando
   protocol.handle('app', serveApp);
 
   const ses = session.defaultSession;

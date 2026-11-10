@@ -23,7 +23,7 @@ test('app de desktop abre a prancha com as proteções ativas', async () => {
 
   // Requisições de rede são bloqueadas.
   const blocked = await win.evaluate(async () => {
-    try { await fetch('https://example.com'); return false; } catch (e) { return true; }
+    try { await fetch('https://example.com'); return false; } catch { return true; }
   });
   expect(blocked).toBe(true);
 

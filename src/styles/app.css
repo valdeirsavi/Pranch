@@ -87,7 +87,7 @@ button{cursor:pointer;background:none;border:0;padding:0;transition:background-c
 #hsvg .hd circle.v{fill:var(--surface);stroke:var(--accent);stroke-width:2}
 #hsvg .hd.m circle.v{fill:var(--accent)}
 .lbl{position:absolute;transform:translate(-50%,-50%);background:var(--paper);border:1px solid var(--ink);padding:2px 7px;font-family:var(--mono);font-size:11px;white-space:nowrap;z-index:100000;cursor:pointer;min-width:24px;min-height:20px;text-align:center}
-.lbl.sel{border-color:var(--accent);color:var(--accent);pointer-events:none}
+.lbl.sel{border-color:var(--accent);color:var(--accent)}
 .lbl[contenteditable="true"]{pointer-events:auto;cursor:text;outline:2px solid var(--accent);user-select:text;-webkit-user-select:text}
 
 .item{position:absolute;cursor:move;outline:calc(2px*var(--inv)) solid transparent;outline-offset:calc(3px*var(--inv));transition:outline-color .14s ease}

@@ -25,6 +25,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Análise estática (ESLint)
+        run: npm run lint
       - name: Auditoria de dependências
         run: npm audit --audit-level=high
       - name: Navegador dos testes

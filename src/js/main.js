@@ -34,7 +34,7 @@ let editing = null;         // id do texto em edição
 let editingLabel = null;
 let drag = null;
 let spaceDown = false;
-let lastWorld = null, lastPt = null;
+let lastWorld = null, lastPt = null, lastLbl = null;
 const blobs = new Map(), urls = new Map(), els = new Map();
 let undoStack = [], redoStack = [], lastSnap = '';
 
@@ -273,7 +273,7 @@ async function save() {
 function setStatus(t, warn) { statusEl.textContent = t; statusEl.classList.toggle('warn', !!warn); }
 
 /* ---------- Criar conteúdo ---------- */
-function imageSize(url) { return new Promise(res => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth || 400, h: im.naturalHeight || 300 }); im.onerror = () => res(null); im.src = url; }); }
+function imageSize(url) { return new Promise(res => { const im = new Image(); im.onload = () => { const w = im.naturalWidth || 400, h = im.naturalHeight || 300; res(w > LIMITS.imageSide || h > LIMITS.imageSide || w * h > LIMITS.imagePixels ? null : { w, h }); }; im.onerror = () => res(null); im.src = url; }); }
 async function addImages(files, pos) {
   const all = [...files], list = all.filter(isAcceptedImageFile);
   if (!list.length) { toast(all.some(f => f.size > LIMITS.imageBytes) ? 'Imagem grande demais. O limite é 64 MB por imagem.' : 'Nesta etapa a prancha aceita imagens (PNG, JPEG, GIF, WebP, AVIF, BMP ou SVG).'); return; }
@@ -281,7 +281,7 @@ async function addImages(files, pos) {
   pos = pos || centerWorld(); sel.clear(); selLink = null; let n = 0;
   for (const f of list) {
     const id = uid(), url = URL.createObjectURL(f); const d = await imageSize(url);
-    if (!d) { URL.revokeObjectURL(url); toast('Não consegui ler "' + f.name + '". Tente JPG, PNG, WebP ou GIF.'); continue; }
+    if (!d) { URL.revokeObjectURL(url); toast('Não consegui ler "' + f.name + '". O arquivo está corrompido ou a imagem é grande demais (limite de 100 megapixels).'); continue; }
     blobs.set(id, f); urls.set(id, url); if (storeOk) store.put('blobs', f, id);
     const w = Math.min(360, d.w); const it = { id: uid(), type: 'image', blob: id, x: pos.x - w / 2 + n * 28, y: pos.y - (w / (d.w / d.h)) / 2 + n * 28, w, ratio: d.w / d.h, z: topZ() + 1 };
     board.items.push(it); sel.add(it.id); n++;
@@ -297,13 +297,14 @@ function addText(pos, text, kind, edit) {
 function startEdit(id) {
   const it = item(id); if (!it || it.type !== 'text') return;
   editing = id; sel.clear(); sel.add(id); sync();
-  const t = els.get(id).firstChild; try { t.contentEditable = 'plaintext-only'; } catch (e) { t.contentEditable = 'true'; }
+  const t = els.get(id).firstChild; try { t.contentEditable = 'plaintext-only'; } catch { t.contentEditable = 'true'; }
   if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
   setTimeout(() => { t.focus(); const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }, 0);
 }
 function finishEdit() {
   const id = editing, it = item(id); editing = null; if (!it) return;
-  const t = els.get(id).firstChild; t.contentEditable = 'false'; it.text = t.innerText.replace(/\n+$/, '');
+  const t = els.get(id).firstChild; t.contentEditable = 'false'; it.text = t.innerText.replace(/\n+$/, '').slice(0, LIMITS.textChars);
+  t.textContent = it.text; // descarta qualquer marcação que tenha entrado durante a edição
   if (!it.text.trim()) { removeItems([id]); changed(); sync(); return; }
   if (it.h && it.sc !== false) it.fs = fitFont(els.get(id));
   changed(); sync();
@@ -428,7 +429,7 @@ stage.addEventListener('pointerdown', e => {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   closeMenu();
   e.preventDefault();
-  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  try { stage.setPointerCapture(e.pointerId); } catch {}
   const p = { x: e.clientX, y: e.clientY };
   if (e.button === 1 || e.button === 2 || spaceDown || tool === 'hand') { drag = { type: 'pan', p, vx: view.x, vy: view.y }; stage.classList.add('panning'); return; }
   const hd = e.target.closest('[data-h]');
@@ -447,6 +448,12 @@ stage.addEventListener('pointerdown', e => {
     if (e.shiftKey) { if (wasSel) sel.delete(id); else sel.add(id); } else if (!wasSel) { sel.clear(); sel.add(id); }
     drag = { type: 'move', p, id, moved: false, shift: e.shiftKey, start: [...sel].map(i => { const it = item(i); return { it, x: it.x, y: it.y }; }) };
     sync(); return;
+  }
+  const lb = e.target.closest('.lbl');
+  if (lb) { // o rótulo é redesenhado a cada clique, então o duplo clique é detectado aqui
+    const now = performance.now();
+    if (lastLbl && lastLbl.id === lb.dataset.link && now - lastLbl.t < 380) { lastLbl = null; editLabel(lb.dataset.link); return; }
+    lastLbl = { id: lb.dataset.link, t: now };
   }
   const lk = e.target.closest('[data-link]');
   if (lk) {
@@ -559,6 +566,8 @@ $('#z-in').addEventListener('click', () => zoomBy(1.25)); $('#z-out').addEventLi
 $('#z-pct').addEventListener('click', () => zoomBy(1 / view.k)); $('#z-fit').addEventListener('click', () => fitView(true));
 
 /* ---------- Soltar e colar ---------- */
+// Fora do quadro, soltar um arquivo faria o navegador abrir o arquivo no lugar do app.
+for (const type of ['dragover', 'drop']) document.addEventListener(type, e => e.preventDefault());
 const dropEl = $('#drop'); let dragDepth = 0;
 stage.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dropEl.classList.add('on'); });
 stage.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dropEl.classList.remove('on'); } });
@@ -633,15 +642,15 @@ async function openBoard(b, fit) {
 const toDataURL = bl => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(bl); });
 function fileBase() { return ((board.name || 'prancha').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'prancha'); }
 async function deliver(data, filename) {
-  let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {}
+  let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch {}
   if (dl) { try { await dl.save({ filename, data }); toast('Arquivo baixado: ' + filename); } catch (err) { if (!err || err.code !== 'declined') toast('Não foi possível baixar o arquivo nesta janela.'); } return; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  catch (e) { toast('Não foi possível baixar o arquivo nesta janela.'); }
+  catch { toast('Não foi possível baixar o arquivo nesta janela.'); }
 }
 async function saveJSON() {
   const out = { app: 'pranch', version: 1, board: { name: board.name, items: board.items, links: board.links, view: { ...view } }, blobs: {} };
   try { for (const it of board.items) if (it.type === 'image' && blobs.has(it.blob) && !out.blobs[it.blob]) out.blobs[it.blob] = await toDataURL(blobs.get(it.blob)); }
-  catch (e) { return toast('Não consegui ler uma das imagens para salvar.'); }
+  catch { return toast('Não consegui ler uma das imagens para salvar.'); }
   await deliver(new Blob([JSON.stringify(out)], { type: 'application/json' }), fileBase() + '.json');
 }
 
@@ -677,7 +686,7 @@ function drawText(g, it, el, ox, oy) {
   else if (bl > 0) { g.fillStyle = cs.borderLeftColor; g.fillRect(x, y, bl, h); }
   const pl = parseFloat(cs.paddingLeft) + bl, pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth), pt = parseFloat(cs.paddingTop) + bt;
   const fs = parseFloat(ts.fontSize), lh = ts.lineHeight === 'normal' ? fs * 1.2 : parseFloat(ts.lineHeight), maxW = w - pl - pr;
-  g.font = `${ts.fontWeight} ${fs}px ${ts.fontFamily}`; try { g.letterSpacing = ts.letterSpacing === 'normal' ? '0px' : ts.letterSpacing; } catch (e) {}
+  g.font = `${ts.fontWeight} ${fs}px ${ts.fontFamily}`; try { g.letterSpacing = ts.letterSpacing === 'normal' ? '0px' : ts.letterSpacing; } catch {}
   g.fillStyle = ts.color; g.textBaseline = 'alphabetic';
   const m = g.measureText('Hg'), asc = m.fontBoundingBoxAscent || fs * .8, dsc = m.fontBoundingBoxDescent || fs * .2;
   const align = ts.textAlign, lines = wrapLines(g, it.text || '', maxW);
@@ -720,7 +729,7 @@ async function renderBoard(onlySel) {
     g.strokeStyle = ink; g.lineWidth = sw; g.stroke(new Path2D(pathD(V)));
     if (arrow) { const hw = hs * .45; g.fillStyle = ink; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - ux * hs - uy * hw, b.y - uy * hs + ux * hw); g.lineTo(b.x - ux * hs + uy * hw, b.y - uy * hs - ux * hw); g.closePath(); g.fill(); }
     if (l.label) {
-      const m = midOf(S); g.font = `400 11px ${root.getPropertyValue('--mono')}`; try { g.letterSpacing = '0px'; } catch (e) {}
+      const m = midOf(S); g.font = `400 11px ${root.getPropertyValue('--mono')}`; try { g.letterSpacing = '0px'; } catch {}
       const tw = g.measureText(l.label).width, bw = Math.max(24, tw + 14), bh = 20;
       g.fillStyle = root.getPropertyValue('--paper').trim(); g.fillRect(m.x - bw / 2, m.y - bh / 2, bw, bh);
       g.strokeStyle = ink; g.lineWidth = 1; g.strokeRect(m.x - bw / 2 + .5, m.y - bh / 2 + .5, bw - 1, bh - 1);
@@ -759,7 +768,7 @@ $('#x-sel').addEventListener('click', () => { if (sel.size) setXScope(true); });
 xmenu.addEventListener('click', async e => {
   const b = e.target.closest('[data-fmt]'); if (!b || b.disabled) return;
   const btns = xmenu.querySelectorAll('[data-fmt]'); btns.forEach(x => x.disabled = true); const old = b.innerHTML; b.firstChild.textContent = 'Gerando…';
-  try { await exportAs(b.dataset.fmt, xOnlySel); } catch (err) { toast('Não foi possível gerar o arquivo.'); }
+  try { await exportAs(b.dataset.fmt, xOnlySel); } catch { toast('Não foi possível gerar o arquivo.'); }
   b.innerHTML = old; btns.forEach(x => x.disabled = false); closeXMenu();
 });
 $('#btn-open').addEventListener('click', () => $('#pick-file').click());
@@ -767,7 +776,7 @@ $('#pick-file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (f.size > LIMITS.fileBytes) return toast('Arquivo grande demais para abrir (limite de 512 MB).');
   let o;
-  try { o = JSON.parse(await f.text()); } catch (err) { return toast('Este arquivo não é uma prancha. Escolha um .json salvo pela Pranch.'); }
+  try { o = JSON.parse(await f.text()); } catch { return toast('Este arquivo não é uma prancha. Escolha um .json salvo pela Pranch.'); }
   if (!o || (o.app !== 'pranch' && o.app !== 'prancha') || !o.board || !Array.isArray(o.board.items)) return toast('Este arquivo não é uma prancha. Escolha um .json salvo pela Pranch.');
   const clean = cleanBoard(o.board);
   if (!clean) return toast('Este arquivo não é uma prancha. Escolha um .json salvo pela Pranch.');
