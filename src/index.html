@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Pranch: moodboard em canvas livre para imagens, textos e ligações.">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Pranch</title>
+</head>
+<body>
+<div class="body">
+  <main id="stage">
+    <div id="grid"></div>
+    <div id="world">
+      <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="labels"></div>
+      <svg id="hsvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="marquee"></div>
+    <div id="drop"></div>
+    <div id="empty"><div>Prancha vazia.<small>Solte imagens aqui, cole um texto com Ctrl+V ou dê duplo clique para escrever.</small></div></div>
+    <nav class="rail" aria-label="Ferramentas">
+      <div class="brand" aria-label="Pranch">PR</div>
+      <button class="rb tool" data-tool="select" aria-pressed="true" data-tip="Selecionar e mover · V" aria-label="Selecionar e mover"><svg viewBox="0 0 24 24"><path d="M6 4l11 7.5-5 1.2-2.3 4.8z"/></svg></button>
+      <button class="rb tool" data-tool="hand" aria-pressed="false" data-tip="Mover o quadro · H, Espaço ou botão direito" aria-label="Mover o quadro"><svg viewBox="0 0 24 24"><path d="M8 11V5.5a1.5 1.5 0 013 0V10m0-4.5a1.5 1.5 0 013 0V10m0-3a1.5 1.5 0 013 0v6a6 6 0 01-6 6h-1a6 6 0 01-4.6-2.2L3.3 14a1.6 1.6 0 012.4-2L8 14"/></svg></button>
+      <button class="rb tool" data-tool="text" aria-pressed="false" data-tip="Texto · T" aria-label="Texto"><svg viewBox="0 0 24 24"><path d="M5 6V4.5h14V6M12 4.5V20M9 20h6"/></svg></button>
+      <button class="rb tool" data-tool="image" aria-pressed="false" data-tip="Subir imagens · I" aria-label="Subir imagens"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-5-5L5 19.5"/></svg></button>
+      <button class="rb tool" data-tool="link" aria-pressed="false" data-tip="Seta e ligação · L" aria-label="Seta e ligação"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></svg></button>
+      <div class="sep"></div>
+      <button class="rb" id="btn-undo" data-tip="Desfazer · Ctrl+Z" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+      <button class="rb" id="btn-redo" data-tip="Refazer · Ctrl+Shift+Z" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
+      <div class="gap"></div>
+      <button class="rb" id="btn-boards" aria-haspopup="true" aria-expanded="false" data-tip="Suas pranchas" aria-label="Suas pranchas"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      <button class="rb" id="btn-open" data-tip="Abrir arquivo" aria-label="Abrir arquivo"><svg viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 015.5 5.5H9l2 2h7.5a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></svg></button>
+      <button class="rb" id="btn-save" aria-haspopup="true" aria-expanded="false" data-tip="Baixar" aria-label="Baixar"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></button>
+    </nav>
+    <div class="pill">
+      <input id="board-name" type="text" aria-label="Nome da prancha" spellcheck="false" maxlength="80">
+      <div id="status" role="status">Abrindo</div>
+    </div>
+    <div class="menu" id="xmenu" role="menu" aria-label="Baixar">
+      <h2>Baixar</h2>
+      <div class="seg" role="group" aria-label="O que baixar"><button id="x-all" aria-pressed="true">Prancha inteira</button><button id="x-sel" aria-pressed="false">Só a seleção</button></div>
+      <div class="list">
+        <button data-fmt="png">Imagem PNG<span>alta qualidade</span></button>
+        <button data-fmt="jpg">Imagem JPEG<span>arquivo menor</span></button>
+        <button data-fmt="pdf">Documento PDF<span>1 página</span></button>
+      </div>
+      <div class="acts"><button data-fmt="json">Arquivo editável<span>.json</span></button></div>
+    </div>
+    <div class="menu" id="menu">
+      <h2>Suas pranchas</h2>
+      <div class="list" id="menu-list"></div>
+      <div class="acts"><button id="menu-new">+ Nova prancha</button><button id="menu-del">Excluir esta prancha</button></div>
+    </div>
+    <div class="ctx" id="ctx"></div>
+    <div class="zoom">
+      <button id="z-out" title="Afastar" aria-label="Afastar">−</button>
+      <button id="z-pct" title="Voltar a 100%">100%</button>
+      <button id="z-in" title="Aproximar">+</button>
+      <button id="z-fit" title="Enquadrar tudo (F)">Enquadrar</button>
+    </div>
+    <div id="toast" role="status"></div>
+  </main>
+</div>
+<div class="modal" id="modal"><div class="box"><p id="modal-msg"></p><div class="row"><button id="modal-no">Cancelar</button><button id="modal-yes">Excluir</button></div></div></div>
+<input type="file" id="pick-image" accept="image/*" multiple hidden>
+<input type="file" id="pick-file" accept=".json,application/json" hidden>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
