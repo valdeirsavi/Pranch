@@ -245,7 +245,7 @@ function editLabel(id) {
   const l = board.links.find(x => x.id === id); if (!l) return;
   selLink = id; sel.clear(); sync();
   let d = labels.querySelector(`[data-link="${id}"]`);
-  if (!d) { const gm = geom(l); if (!gm) return; d = labelEl(l, gm.p.x, gm.p.y); labels.appendChild(d); }
+  if (!d) { const gm = geom(l); if (!gm) return; const m = midOf(segs(gm.P, gm.smooth)); d = labelEl(l, m.x, m.y); labels.appendChild(d); }
   editingLabel = id; d.contentEditable = 'true'; d.spellcheck = false;
   d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); d.blur(); } e.stopPropagation(); });
   d.addEventListener('blur', () => { l.label = d.textContent.trim().slice(0, 80); editingLabel = null; changed(); sync(); }, { once: true });

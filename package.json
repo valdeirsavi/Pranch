@@ -1,7 +1,7 @@
 {
   "name": "pranch",
   "productName": "Pranch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Moodboard em canvas livre: imagens, textos e ligações, salvo no seu computador.",
   "author": "Savi",
@@ -24,16 +24,16 @@
     "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@fontsource/archivo": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@playwright/test": "1.65.0",
     "electron": "44.10.2",
     "electron-builder": "26.18.0",
+    "eslint": "10.13.0",
+    "globals": "17.14.0",
     "vite": "8.3.6",
-    "vite-plugin-singlefile": "2.3.4",
-    "eslint": "9.39.5",
-    "@eslint/js": "9.39.5",
-    "globals": "17.14.0"
+    "vite-plugin-singlefile": "2.3.4"
   },
   "build": {
     "appId": "com.savi.pranch",
@@ -46,6 +46,7 @@
     "files": [
       "dist/**",
       "electron/**",
+      "!electron/**/*.map",
       "package.json"
     ],
     "asar": true,
@@ -55,7 +56,8 @@
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
-      "onlyLoadAppFromAsar": true
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     },
     "win": {
       "target": [

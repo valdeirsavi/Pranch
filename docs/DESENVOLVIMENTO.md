@@ -76,3 +76,5 @@ O Dependabot abre pull requests semanais para atualizar dependências e mensais 
 - Dependências com versão exata no `package.json`; ações do GitHub fixadas pelo commit.
 - Todo dado vindo de fora (arquivo aberto) passa por `sanitize.js` antes de entrar no app.
 - Nada de `innerHTML` com texto do usuário: use `textContent`.
+- O `.npmrc` bloqueia scripts de instalação de pacotes. Se uma dependência nova precisar de um, discuta antes de liberar.
+- Toda correção de bug vem com um teste que falhava antes dela.

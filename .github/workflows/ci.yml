@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - name: Análise estática (ESLint)
         run: npm run lint
+      - name: Assinaturas e procedência dos pacotes no registro do npm
+        run: npm audit signatures
       - name: Auditoria de dependências
         run: npm audit --audit-level=high
       - name: Navegador dos testes

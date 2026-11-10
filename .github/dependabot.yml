@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Espera uma versão ter alguns dias de vida antes de propor: a maioria dos pacotes
+    # maliciosos publicados no npm é detectada e removida nesse intervalo.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     groups:
       dev-tools:
         patterns: ['*']
@@ -13,3 +18,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

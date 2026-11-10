@@ -1,25 +1,10 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { createRequire } from 'node:module';
 
-/**
- * Política de segurança de conteúdo (CSP) da versão compilada.
- * O app não acessa a rede: tudo vem do próprio pacote, e imagens ficam em blob:.
- * 'unsafe-inline' em style-src é necessário porque a interface posiciona itens
- * com atributos de estilo; scripts inline continuam proibidos.
- */
-const CSP = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self' data:",
-  "connect-src 'none'",
-  "media-src 'self' blob:",
-  "worker-src 'none'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ');
+const { CSP } = createRequire(import.meta.url)('./electron/csp.cjs');
+
+// A política de segurança (CSP) fica em electron/csp.cjs, compartilhada com o app de desktop.
 
 const cspPlugin = {
   name: 'pranch-csp',

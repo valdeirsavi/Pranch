@@ -13,7 +13,37 @@ permissions:
   contents: read
 
 jobs:
+  # Nada é empacotado sem passar pelas mesmas verificações da CI.
+  verify:
+    # Só a partir da main ou de uma tag de versão (nunca de um ramo qualquer).
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Tag e package.json com a mesma versão
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      - name: Assinaturas e procedência dos pacotes no registro do npm
+        run: npm audit signatures
+      - name: Auditoria de dependências
+        run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: xvfb-run -a npm run test:desktop
+
   build:
+    needs: verify
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +94,10 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Conferir os instaladores
+        run: |
+          ls -la out
+          test "$(ls out | wc -l)" -eq 4
       - name: Somas de verificação
         run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Publicar a Release

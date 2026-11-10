@@ -44,3 +44,19 @@ test('atalhos continuam funcionando depois de usar o controle de tamanho', async
   await page.keyboard.press('Delete');
   await expect(page.locator('.item')).toHaveCount(5);
 });
+
+test('botão Rótulo cria e edita o rótulo de uma seta sem rótulo', async ({ page }) => {
+  const errors = await openApp(page);
+  // a segunda seta do exemplo não tem rótulo
+  const pt = await page.evaluate(() => {
+    const p = document.querySelectorAll('#links g[data-link] .hit')[1], q = p.getPointAtLength(p.getTotalLength() * 0.3), m = p.getScreenCTM();
+    return { x: q.x * m.a + m.e, y: q.y * m.d + m.f };
+  });
+  await page.mouse.click(pt.x, pt.y);
+  await page.locator('#ctx button[data-act="label"]').click();
+  await expect(page.locator('.lbl[contenteditable="true"]')).toBeFocused();
+  await page.keyboard.type('nova relação');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.lbl', { hasText: 'nova relação' })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
